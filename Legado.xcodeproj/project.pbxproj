@@ -35,6 +35,7 @@
 		D91000000000000000000003 /* ReaderSpeechRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92000000000000000000003 /* ReaderSpeechRecovery.swift */; };
 		D91000000000000000000002 /* ReaderCastSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92000000000000000000002 /* ReaderCastSettings.swift */; };
 		D91000000000000000000005 /* OnDeviceSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92000000000000000000005 /* OnDeviceSpeaker.swift */; };
+		D91000000000000000000016 /* AISpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92000000000000000000016 /* AISpeaker.swift */; };
 		D91000000000000000000001 /* ReaderCast.swift in Sources */ = {isa = PBXBuildFile; fileRef = D92000000000000000000001 /* ReaderCast.swift */; };
 		D8100000000000000000000A /* OfflineSpeechSynthesizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8200000000000000000000A /* OfflineSpeechSynthesizer.swift */; };
 		91ABAE6332D94BB299F77091 /* EdgeSpeechSynthesizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0754128C603346408E2980EC /* EdgeSpeechSynthesizer.swift */; };
@@ -241,6 +242,7 @@
 		D92000000000000000000003 /* ReaderSpeechRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSpeechRecovery.swift; sourceTree = "<group>"; };
 		D92000000000000000000002 /* ReaderCastSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderCastSettings.swift; sourceTree = "<group>"; };
 		D92000000000000000000005 /* OnDeviceSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceSpeaker.swift; sourceTree = "<group>"; };
+		D92000000000000000000016 /* AISpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISpeaker.swift; sourceTree = "<group>"; };
 		D92000000000000000000001 /* ReaderCast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderCast.swift; sourceTree = "<group>"; };
 		D8200000000000000000000A /* OfflineSpeechSynthesizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSpeechSynthesizer.swift; sourceTree = "<group>"; };
 		0754128C603346408E2980EC /* EdgeSpeechSynthesizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeSpeechSynthesizer.swift; sourceTree = "<group>"; };
@@ -544,6 +546,7 @@
 				D92000000000000000000003 /* ReaderSpeechRecovery.swift */,
 				D92000000000000000000002 /* ReaderCastSettings.swift */,
 				D92000000000000000000005 /* OnDeviceSpeaker.swift */,
+				D92000000000000000000016 /* AISpeaker.swift */,
 				D92000000000000000000001 /* ReaderCast.swift */,
 				D8200000000000000000000A /* OfflineSpeechSynthesizer.swift */,
 				0754128C603346408E2980EC /* EdgeSpeechSynthesizer.swift */,
@@ -1048,6 +1051,7 @@
 				D91000000000000000000003 /* ReaderSpeechRecovery.swift in Sources */,
 				D91000000000000000000002 /* ReaderCastSettings.swift in Sources */,
 				D91000000000000000000005 /* OnDeviceSpeaker.swift in Sources */,
+				D91000000000000000000016 /* AISpeaker.swift in Sources */,
 				D91000000000000000000001 /* ReaderCast.swift in Sources */,
 				D8100000000000000000000A /* OfflineSpeechSynthesizer.swift in Sources */,
 				91ABAE6332D94BB299F77091 /* EdgeSpeechSynthesizer.swift in Sources */,
@@ -1246,12 +1250,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "$(LEGADO_CLOUD_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
+				CURRENT_PROJECT_VERSION = 46;
 				DEVELOPMENT_ASSET_PATHS = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1.30;
+				MARKETING_VERSION = 0.1.31;
 				OTHER_LDFLAGS = "$(inherited) -lsqlite3 -lc++ -framework CoreML";
 				PRODUCT_BUNDLE_IDENTIFIER = com.epiboly.legado;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1268,11 +1272,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = "$(LEGADO_CLOUD_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
+				CURRENT_PROJECT_VERSION = 46;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1.30;
+				MARKETING_VERSION = 0.1.31;
 				OTHER_LDFLAGS = "$(inherited) -lsqlite3 -lc++ -framework CoreML";
 				PRODUCT_BUNDLE_IDENTIFIER = com.epiboly.legado;
 				PRODUCT_NAME = "$(TARGET_NAME)";
