@@ -1,0 +1,64 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ai-speaker]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          set -euo pipefail
+          xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Run AI speaker tests
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available | awk '/iPhone/ { gsub(/[()]/, "", $(NF-1)); print $(NF-1); exit }')
+          echo "Simulator: $udid"
+          xcodebuild test -quiet -collect-test-diagnostics never \
+            -project Legado.xcodeproj -scheme LegadoReaderTests \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath DerivedData -parallel-testing-enabled NO \
+            -only-testing:LegadoReaderTests/ReaderSpeechControllerTests/testAISpeakerParseValidatesRolesAndConfidence \
+            -only-testing:LegadoReaderTests/ReaderSpeechControllerTests/testApplyAIDiscoversCharactersButKeepsManualCorrections \
+            COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unsigned device app
+        run: |
+          set -euo pipefail
+          xcodebuild -quiet \
+            -project Legado.xcodeproj -scheme Legado \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO build
+          app=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          test -n "$app"
+          echo "Built $app"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist"
+          mkdir -p Payload dist
+          cp -R "$app" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload dist/legado-ios-v0.1.31-build46-ai-speaker-unsigned.ipa
+          cd dist && shasum -a 256 *.ipa | tee SHA256SUMS && ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legado-ios-ai-speaker-ipa
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
