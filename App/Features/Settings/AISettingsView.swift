@@ -229,7 +229,7 @@ struct AISettingsView: View {
         }
         .readingScrollDismissesKeyboard()
         .disabled(isSaving)
-        .navigationTitle("AI 净化设置")
+        .navigationTitle("AI 设置")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -285,7 +285,7 @@ struct AISettingsView: View {
         do {
             try AIConfigurationStore.shared.save(configuration)
             try AIKeychain.saveAPIKey(apiKey)
-            DiagnosticLog.shared.record(category: "AI", message: "AI 净化配置已保存（模型：\(configuration.model)）")
+            DiagnosticLog.shared.record(category: "AI", message: "AI 配置已保存（模型：\(configuration.model)）")
             onSaved?()
             dismiss()
         } catch {
