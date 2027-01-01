@@ -4,7 +4,7 @@
 <dict>
     <key>NSUbiquitousContainers</key>
     <dict>
-        <key>iCloud.com.epiboly.legado</key>
+        <key>iCloud.com.jackyyow.legado.ai</key>
         <dict>
             <key>NSUbiquitousContainerIsDocumentScopePublic</key><true/>
             <key>NSUbiquitousContainerName</key><string>Legado</string>
@@ -14,8 +14,8 @@
     <key>UTExportedTypeDeclarations</key>
     <array>
         <dict>
-            <key>UTTypeIdentifier</key><string>com.epiboly.legado.library-backup</string>
-            <key>UTTypeDescription</key><string>小浣熊阅读书库备份</string>
+            <key>UTTypeIdentifier</key><string>com.jackyyow.legado.ai.library-backup</string>
+            <key>UTTypeDescription</key><string>小浣熊AI阅读书库备份</string>
             <key>UTTypeConformsTo</key><array><string>public.data</string></array>
             <key>UTTypeTagSpecification</key><dict>
                 <key>public.filename-extension</key><array><string>legadobackup</string></array>
@@ -29,7 +29,7 @@
 		<string>zh-Hans</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>小浣熊阅读</string>
+	<string>小浣熊AI阅读</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -67,10 +67,10 @@
 			</array>
 		</dict>
 		<dict>
-			<key>CFBundleTypeName</key><string>小浣熊阅读书库备份</string>
+			<key>CFBundleTypeName</key><string>小浣熊AI阅读书库备份</string>
 			<key>CFBundleTypeRole</key><string>Editor</string>
 			<key>LSHandlerRank</key><string>Owner</string>
-			<key>LSItemContentTypes</key><array><string>com.epiboly.legado.library-backup</string></array>
+			<key>LSItemContentTypes</key><array><string>com.jackyyow.legado.ai.library-backup</string><string>com.epiboly.legado.library-backup</string></array>
 		</dict>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
@@ -101,7 +101,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>小浣熊阅读</string>
+	<string>小浣熊AI阅读</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
@@ -113,6 +113,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>legadoai</string>
 				<string>legado</string>
 				<string>yuedu</string>
 			</array>
