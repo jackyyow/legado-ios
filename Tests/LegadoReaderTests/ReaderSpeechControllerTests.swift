@@ -891,4 +891,61 @@ extension ReaderSpeechControllerTests {
         }
         await OfflineSpeechSynthesizer.releaseIdleModel()
     }
+
+    func testAISpeakerParseValidatesRolesAndConfidence() throws {
+        let reply = """
+        ```json
+        {"characters":[
+          {"name":"叶青","aliases":["阿青","她"],"gender":"女"},
+          {"name":"他","aliases":[],"gender":"男"}
+        ],"assignments":[
+          {"id":10,"role":"旁白","confidence":0.95},
+          {"id":20,"role":"叶青","confidence":0.9},
+          {"id":30,"role":"林安","confidence":0.4},
+          {"id":99,"role":"叶青","confidence":0.99},
+          {"id":40,"role":"未识别对白","confidence":0.3}
+        ]}
+        ```
+        """
+        let result = try XCTUnwrap(AISpeaker.parse(reply, allowedIDs: [10, 20, 30, 40]))
+        XCTAssertEqual(result.assignments[10], .narration)
+        XCTAssertEqual(result.assignments[20], .named("叶青"))
+        XCTAssertNil(result.assignments[30])
+        XCTAssertNil(result.assignments[99])
+        XCTAssertEqual(result.assignments[40], .dialogue)
+        XCTAssertEqual(result.characters.map(\.name), ["叶青"])
+        XCTAssertEqual(result.characters.first?.aliases, ["阿青"])
+        XCTAssertEqual(result.characters.first?.genderHint, "她")
+        XCTAssertNil(AISpeaker.parse("不是 JSON", allowedIDs: [10]))
+    }
+
+    func testApplyAIDiscoversCharactersButKeepsManualCorrections() async throws {
+        let suite = "cast-ai-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let book = Book(bookUrl: "https://book.test/ai", name: "山河", origin: "https://book.test")
+        let chapter = "山谷里下起了雨。\n“别走。”\n“好。”"
+        let cast = ReaderCast(defaults: defaults)
+        cast.open(book)
+        cast.setEnabled(true)
+        await cast.prepare(content: chapter, chapter: "1")
+        let cues = try XCTUnwrap(cast.script?.cues)
+        XCTAssertGreaterThanOrEqual(cues.count, 3)
+        cast.correct(.narration, for: cues[1])
+        let result = AISpeaker.Result(
+            characters: [.init(name: "叶青", aliases: ["阿青"], genderHint: "她")],
+            assignments: [cues[0].id: .narration, cues[1].id: .named("叶青"), cues[2].id: .named("阿青")],
+            analyzedCues: cues.count
+        )
+        XCTAssertEqual(cast.applyAI(result), 2)
+        XCTAssertEqual(cast.overrides[cues[1].id], .narration)
+        XCTAssertEqual(cast.overrides[cues[2].id], .named("叶青"))
+        XCTAssertTrue(cast.profile.characters.contains("叶青"))
+        XCTAssertEqual(cast.profile.aliases["阿青"], "叶青")
+        XCTAssertEqual(cast.profile.voiceHints?["叶青"], "她")
+        XCTAssertTrue(cast.aiAnalyzedCurrentChapter)
+        let restored = ReaderCast(defaults: defaults)
+        restored.open(book)
+        XCTAssertEqual(restored.profile, cast.profile)
+    }
 }
