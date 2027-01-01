@@ -5,7 +5,7 @@ import SwiftUI
 /// Stores the AI API key in the iOS Keychain rather than UserDefaults,
 /// with a backup-excluded fallback file in unsigned/simulator environments.
 enum AIKeychain {
-    private static let service = "com.epiboly.legado.ai"
+    private static let service = "com.jackyyow.legado.ai.ai"
     private static let account = "primary-api-key"
 
     static func loadAPIKey() -> String {
