@@ -53,7 +53,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist"
           mkdir -p Payload dist
           cp -R "$app" Payload/
-          ditto -c -k --sequesterRsrc --keepParent Payload dist/legado-ios-v0.1.31-build46-ai-speaker-unsigned.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload dist/legado-ios-v0.1.31-build47-ai-speaker-unsigned.ipa
           cd dist && shasum -a 256 *.ipa | tee SHA256SUMS && ls -lh
 
       - uses: actions/upload-artifact@v4
