@@ -124,6 +124,8 @@ struct ReaderCastSettings: View {
     @State private var suggestions: [Int: String] = [:]
     @State private var request: Task<Void, Never>?
     @State private var message: String?
+    @State private var aiProgress: String?
+    @State private var showAISettings = false
     @State private var showHelp = false
     @State private var search = ""
     @State private var previewCue: Int?
@@ -184,10 +186,13 @@ struct ReaderCastSettings: View {
                     Button("完成") { dismiss() }.font(.body.weight(.semibold))
                 }
             }
+            .sheet(isPresented: $showAISettings) {
+                AISettingsView(presentedModally: true)
+            }
             .alert("多人朗读", isPresented: $showHelp) {
                 Button("知道了", role: .cancel) {}
             } message: {
-                Text("角色和音色按书保存在本机。轻点角色换声或设置别名，点播放键试听。在「本章台词」中点说话人可改正归属。\n\n系统和离线声音在本机合成，使用在线声音会把对应台词发给所选服务。")
+                Text("角色和音色按书保存在本机。轻点角色换声或设置别名，点播放键试听。在「本章台词」中点说话人可改正归属，手动修改不会被 AI 覆盖。\n\nAI 自动识别会把本章正文发送到你在 AI 设置中填写的接口，自动判断旁白和说话人并新建角色。系统和离线声音在本机合成，使用在线声音会把对应台词发给所选服务。")
             }
         }
         .tint(CastStyle.tint)
@@ -218,6 +223,14 @@ struct ReaderCastSettings: View {
             guard !Task.isCancelled else { return }
             recount()
             preparing = false
+            if cast.aiAutoIdentify, !cast.aiAnalyzedCurrentChapter, let script = cast.script {
+                analyzeAI(script)
+            }
+        }
+        .onChange(of: cast.aiAutoIdentify) { enabled in
+            if enabled, !cast.aiAnalyzedCurrentChapter, let script = cast.script, request == nil {
+                analyzeAI(script)
+            }
         }
     }
 
@@ -299,6 +312,7 @@ struct ReaderCastSettings: View {
     }
 
     @ViewBuilder private var casting: some View {
+        aiCard.padding(.bottom, 16)
         if let cue = currentCue, let script = cast.script {
             VStack(alignment: .leading, spacing: 6) {
                 Label("刚才读到", systemImage: "waveform").font(.subheadline.weight(.medium))
@@ -367,7 +381,7 @@ struct ReaderCastSettings: View {
         }
         let characters = visibleCharacters
         if characters.isEmpty && !adding {
-            Text(search.isEmpty ? "识别到人物后会出现在这里，也可以手动添加角色。" : "没有匹配的角色")
+            Text(search.isEmpty ? "点上方「AI 识别本章角色」可自动新建角色，也可以手动添加。" : "没有匹配的角色")
                 .font(.subheadline).foregroundStyle(CastStyle.muted)
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading)
                 .background(ReadingTheme.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -488,6 +502,114 @@ struct ReaderCastSettings: View {
         sample.speakCast(lines.map { CastPart(line: $0, voice: voice, engines: engines) }, from: 0, continues: false)
     }
 
+    private var aiConfigured: Bool {
+        let configuration = AIConfigurationStore.shared.configuration
+        return configuration.isConfigured
+            && (!configuration.preset.requiresAPIKey
+                || !AIKeychain.loadAPIKey().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
+    @ViewBuilder private var aiCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("AI 自动识别角色", systemImage: "sparkles")
+                    .font(.headline).foregroundStyle(CastStyle.tint)
+                Spacer()
+                if request != nil {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            Text(aiProgress ?? message ?? "用你填写的 AI API 判断本章旁白和每个说话人，自动新建角色、别名并分配音色；手动改过的台词不会被覆盖。")
+                .font(.footnote).foregroundStyle(CastStyle.muted)
+            HStack(spacing: 12) {
+                if let request {
+                    Button("取消识别", role: .destructive) {
+                        request.cancel()
+                        self.request = nil
+                        aiProgress = nil
+                    }
+                } else if let script = cast.script {
+                    Button {
+                        analyzeAI(script)
+                    } label: {
+                        Label(cast.aiAnalyzedCurrentChapter ? "重新 AI 识别本章" : "AI 识别本章角色",
+                              systemImage: "wand.and.stars")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(CastStyle.tint)
+                }
+                Button(aiConfigured ? "AI 设置" : "填写 AI API") { showAISettings = true }
+                    .buttonStyle(.bordered)
+            }
+            Toggle("新章节自动 AI 识别", isOn: Binding(
+                get: { cast.aiAutoIdentify },
+                set: { cast.setAIAutoIdentify($0) }
+            ))
+            .font(.subheadline)
+            Text(aiConfigured
+                 ? "当前模型：\(AIConfigurationStore.shared.configuration.model)。识别时会把本章正文发送到该接口，可能产生 API 费用；已识别章节不会重复发送。"
+                 : "尚未填写 AI 接口。点「填写 AI API」选择服务商并填入接口地址、模型和 API Key（支持 DeepSeek、OpenAI、硅基流动、OpenRouter、Ollama 和自定义 OpenAI 兼容接口）。")
+                .font(.caption).foregroundStyle(CastStyle.muted)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(CastStyle.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func analyzeAI(_ script: DialogueScript) {
+        guard request == nil else { return }
+        let configuration = AIConfigurationStore.shared.configuration
+        let apiKey = AIKeychain.loadAPIKey()
+        guard configuration.isConfigured,
+              !configuration.preset.requiresAPIKey
+                || !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            message = "先填写 AI API，再回来识别本章角色。"
+            showAISettings = true
+            return
+        }
+        suggestions = [:]
+        message = nil
+        aiProgress = "正在用 AI 判断旁白和说话人…"
+        let names = cast.roles.compactMap { role -> String? in
+            if case .named(let name) = role { return name }
+            return nil
+        }
+        let aliases = cast.profile.aliases
+        let excluded = Set(cast.overrides.keys)
+        request = Task {
+            do {
+                let result = try await AISpeaker.identify(
+                    script: script,
+                    knownNames: names,
+                    aliases: aliases,
+                    excluding: excluded,
+                    configuration: configuration,
+                    apiKey: apiKey,
+                    progress: { done, total in
+                        aiProgress = total > 1
+                            ? "正在用 AI 判断旁白和说话人…（\(min(done + 1, total))/\(total)）"
+                            : "正在用 AI 判断旁白和说话人…"
+                    }
+                )
+                guard !Task.isCancelled else { return }
+                let applied = cast.applyAI(result)
+                recount()
+                let unresolved = (cast.script?.cues ?? []).filter {
+                    (cast.overrides[$0.id] ?? $0.role) == .dialogue
+                }.count
+                message = "AI 已识别 \(result.characters.count) 位角色，更新 \(applied) 句"
+                    + (unresolved > 0 ? "，仍有 \(unresolved) 句未识别，可在「本章台词」里手动指定。" : "，本章对白已全部归属。")
+            } catch is CancellationError {
+                message = "已取消 AI 识别。"
+            } catch {
+                guard !Task.isCancelled else { return }
+                message = "AI 识别失败：\(error.localizedDescription)"
+            }
+            aiProgress = nil
+            request = nil
+        }
+    }
+
     @ViewBuilder private func review(_ script: DialogueScript) -> some View {
         let unresolved = script.cues.filter { $0.role == .dialogue && cast.overrides[$0.id] == nil }
         let cues = unresolvedOnly ? unresolved : script.cues
@@ -504,24 +626,14 @@ struct ReaderCastSettings: View {
             }
             .accessibilityAddTraits(unresolvedOnly ? .isSelected : [])
         }.padding(.horizontal, 3)
-        if OnDeviceSpeaker.isAvailable && !cast.profile.characters.isEmpty && (!unresolved.isEmpty || request != nil) {
-            VStack(alignment: .leading, spacing: 8) {
-                if let request {
-                    HStack {
-                        ProgressView("正在判断对白")
-                        Spacer()
-                        Button("取消") { request.cancel(); self.request = nil }
-                    }
-                } else {
-                    Button { analyze(script) } label: {
-                        Label("用本机模型识别说话人", systemImage: "sparkles")
-                    }.foregroundStyle(CastStyle.tint)
-                }
-                Text(message ?? "每次最多分析 24 句，逐句确认后保存。")
-                    .font(.footnote).foregroundStyle(CastStyle.muted)
-            }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(CastStyle.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-                .padding(.bottom, 12)
+        aiCard.padding(.bottom, 12)
+        if OnDeviceSpeaker.isAvailable && !cast.profile.characters.isEmpty && !unresolved.isEmpty && request == nil {
+            Button { analyzeOnDevice(script) } label: {
+                Label("改用本机模型给未识别对白提建议（每次最多 24 句）", systemImage: "iphone")
+                    .font(.footnote)
+            }
+            .foregroundStyle(CastStyle.tint)
+            .padding(.bottom, 12)
         }
         if cues.isEmpty {
             Label(unresolvedOnly ? "没有待确认的对白" : "本章暂无台词", systemImage: "checkmark.circle")
@@ -592,7 +704,7 @@ struct ReaderCastSettings: View {
         .background(color.opacity(playing ? 0.09 : 0), in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func analyze(_ script: DialogueScript) {
+    private func analyzeOnDevice(_ script: DialogueScript) {
         suggestions = [:]
         message = nil
         let names = cast.roles.compactMap { role -> String? in
