@@ -73,6 +73,9 @@ struct ReaderCastProfile: Codable, Equatable {
     var voiceHints: [String: String]?
     var corrections: [String: [Int: Role]] = [:]
     var editedChapters: [String] = []
+    /// Optional so profiles saved before AI attribution still decode.
+    var aiAutoIdentify: Bool?
+    var aiAnalyzedChapters: [String]?
 
     func voice(for role: Role) -> CastVoice {
         manual[role] ?? automatic[role] ?? .standard
@@ -153,6 +156,7 @@ final class ReaderCast: ObservableObject {
         // Text offsets are specific to one edition and source.
         profile.editedChapters = []
         profile.corrections = [:]
+        profile.aiAnalyzedChapters = []
         if let data = try? JSONEncoder().encode(profile) { defaults.set(data, forKey: destination) }
     }
 
@@ -211,6 +215,60 @@ final class ReaderCast: ObservableObject {
     }
 
     func setEnabled(_ enabled: Bool) { change { $0.enabled = enabled } }
+
+    var aiAutoIdentify: Bool { profile.aiAutoIdentify ?? false }
+    var aiAnalyzedCurrentChapter: Bool {
+        !chapterKey.isEmpty && (profile.aiAnalyzedChapters ?? []).contains(chapterKey)
+    }
+
+    func setAIAutoIdentify(_ enabled: Bool) { change { $0.aiAutoIdentify = enabled } }
+
+    /// Applies an AI attribution result to the current chapter: discovers
+    /// characters and aliases, allocates voices for new roles, and records
+    /// per-cue roles. Cues the user corrected manually are never overwritten.
+    /// Returns how many cue assignments were applied.
+    @discardableResult
+    func applyAI(_ result: AISpeaker.Result) -> Int {
+        guard script != nil, !chapterKey.isEmpty else { return 0 }
+        let choices = voicePool(online: profile.onlineVoices)
+        var applied = 0
+        change { next in
+            var canonical: [String: String] = [:]
+            for character in result.characters {
+                canonical[character.name] = next.aliases[character.name] ?? character.name
+            }
+            let names = Array(Set(canonical.values))
+            var hints: [String: String] = [:]
+            for character in result.characters {
+                if let hint = character.genderHint, let name = canonical[character.name] {
+                    hints[name] = hint
+                }
+            }
+            next.allocate(names: names, pool: choices, hints: hints)
+            for character in result.characters {
+                guard let name = canonical[character.name], next.characters.contains(name) else { continue }
+                for alias in character.aliases
+                where alias != name && next.aliases[alias] == nil && !next.characters.contains(alias) {
+                    next.aliases[alias] = name
+                }
+            }
+            let manual = next.corrections[chapterKey] ?? [:]
+            for (position, role) in result.assignments where manual[position] == nil {
+                var resolved = role
+                if case .named(let name) = role {
+                    resolved = .named(next.aliases[name] ?? canonical[name] ?? name)
+                }
+                next.correct(resolved, at: position, chapter: chapterKey)
+                applied += 1
+            }
+            var analyzed = next.aiAnalyzedChapters ?? []
+            analyzed.removeAll { $0 == chapterKey }
+            analyzed.append(chapterKey)
+            while analyzed.count > 100 { analyzed.removeFirst() }
+            next.aiAnalyzedChapters = analyzed
+        }
+        return applied
+    }
 
     func setOnline(_ enabled: Bool) {
         let choices = voicePool(online: enabled)
