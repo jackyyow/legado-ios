@@ -6,7 +6,7 @@ import UIKit
 /// with a scoped fallback file in Application Support when running in an
 /// unsigned/simulator environment that lacks a Keychain entitlement.
 enum WebDAVKeychain {
-    private static let service = "com.epiboly.legado.webdav"
+    private static let service = "com.jackyyow.legado.ai.webdav"
     private static let account = "primary-password"
 
     static func loadPassword() -> String {
