@@ -124,14 +124,17 @@ enum AISpeaker {
         }
         for item in raw.assignments ?? [] {
             guard allowedIDs.contains(item.id) else { continue }
-            if let confidence = item.confidence, confidence < 0.6 { continue }
             let label = item.role.trimmingCharacters(in: .whitespacesAndNewlines)
             switch label {
             case "旁白", "narration":
+                if let confidence = item.confidence, confidence < 0.6 { continue }
                 result.assignments[item.id] = .narration
             case "未识别对白", "对白", "dialogue", "unknown", "":
+                // The prompt asks for low confidence exactly when the speaker
+                // is unknown, so unresolved dialogue is always kept.
                 result.assignments[item.id] = .dialogue
             default:
+                if let confidence = item.confidence, confidence < 0.6 { continue }
                 guard let name = validName(label) else { continue }
                 result.assignments[item.id] = .named(name)
                 if byName[name] == nil { note(Character(name: name)) }
