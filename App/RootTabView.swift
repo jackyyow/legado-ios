@@ -2062,7 +2062,7 @@ private struct SettingsView: View {
             settingLink("书源管理", icon: "globe") { SourceManagementView() }
             settingLink("规则订阅", icon: "link") { RuleSubscriptionView() }
             settingLink("替换净化", icon: "text.badge.checkmark") { ReplaceRuleManagementView() }
-            settingLink("AI 净化设置", icon: "sparkles") { AISettingsView() }
+            settingLink("AI 设置", icon: "sparkles") { AISettingsView() }
             settingLink("MCP 与局域网服务", icon: "antenna.radiowaves.left.and.right") { LocalServerView() }
             settingLink("TXT 目录规则", icon: "list.bullet.rectangle", showsSeparator: false) {
                 TxtTocRuleManagementView()
